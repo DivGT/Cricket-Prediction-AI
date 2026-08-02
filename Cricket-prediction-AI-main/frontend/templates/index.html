@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Cricket Future Analysis | Ultimate Match Predictor</title>
+    <!-- Bootstrap 5 + Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- Amazon-like Header -->
+<header class="amazon-header">
+    <div class="container-fluid">
+        <div class="row align-items-center g-2">
+            <div class="col-auto">
+                <button class="mobile-menu-toggle d-md-none" id="mobileMenuToggle"><i class="bi bi-list"></i> Menu</button>
+                <a href="#" class="logo ms-2"><i class="bi bi-trophy-fill"></i> Cricket Vision</a>
+            </div>
+            <div class="col-md-6 col-12 d-flex justify-content-center">
+                <div class="position-relative w-100" style="max-width: 400px;">
+                    <div class="input-group">
+                        <input type="text" class="form-control search-bar" placeholder="Search matches, teams, players..." aria-label="Search">
+                        <button class="btn btn-outline-success" type="button" id="button-search"><i class="bi bi-search"></i></button>
+                    </div>
+                    <div id="search-results" class="list-group position-absolute w-100" style="z-index:1000;"></div>
+                </div>
+            </div>
+            <div class="col-auto ms-auto">
+                <div id="user-area" class="d-flex align-items-center gap-2">
+                    <button id="login-btn" class="header-btn"><i class="bi bi-box-arrow-in-right"></i> Sign In</button>
+                    <button id="theme-toggle" class="header-btn" title="Toggle Theme"><i class="bi bi-moon-fill"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar Navigation -->
+        <nav class="col-md-2 d-none d-md-block sidebar" id="sidebar">
+            <div class="sidebar-sticky">
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link active" href="#" data-section="dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-section="prediction"><i class="bi bi-graph-up"></i> Prediction</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-section="team-form"><i class="bi bi-people-fill"></i> Team Form</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-section="player-momentum"><i class="bi bi-person-circle"></i> Players</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-section="venue"><i class="bi bi-geo-alt-fill"></i> Venue</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-section="head-to-head"><i class="bi bi-bar-chart-line"></i> H2H</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" data-section="ball-by-ball"><i class="bi bi-play-circle"></i> Ball by Ball</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="col-md-10 ms-sm-auto col-lg-10 px-4 main-content">
+            <!-- DASHBOARD -->
+            <div id="dashboard" class="section active-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="bi bi-speedometer2 me-2"></i>Dashboard</h2>
+                    <div class="text-muted">Real-time Cricket Analytics</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 mb-4"><div class="card stat-card"><div class="card-body text-center"><i class="bi bi-trophy-fill stat-icon"></i><h5>Total Matches</h5><p class="stat-number" id="total-matches">0</p></div></div></div>
+                    <div class="col-md-3 mb-4"><div class="card stat-card"><div class="card-body text-center"><i class="bi bi-bullseye stat-icon"></i><h5>Accuracy</h5><p class="stat-number" id="accuracy">0%</p></div></div></div>
+                    <div class="col-md-3 mb-4"><div class="card stat-card"><div class="card-body text-center"><i class="bi bi-people-fill stat-icon"></i><h5>Teams</h5><p class="stat-number" id="teams-count">0</p></div></div></div>
+                    <div class="col-md-3 mb-4"><div class="card stat-card"><div class="card-body text-center"><i class="bi bi-person-check-fill stat-icon"></i><h5>Players</h5><p class="stat-number" id="players-count">0</p></div></div></div>
+                </div>
+                <div class="row mt-4">
+                    <div class="col-md-6"><div class="card chart-card"><div class="card-body"><h5 class="card-title"><i class="bi bi-graph-up me-2"></i>Accuracy Trend (Last 10)</h5><canvas id="accuracy-chart"></canvas></div></div></div>
+                    <div class="col-md-6"><div class="card chart-card"><div class="card-body"><h5 class="card-title"><i class="bi bi-pie-chart me-2"></i>Format Distribution</h5><canvas id="format-chart"></canvas></div></div></div>
+                </div>
+                <div class="card chart-card mt-4"><div class="card-body"><h5 class="card-title"><i class="bi bi-table me-2"></i>Recent Predictions</h5><div class="table-responsive"><table class="table table-dark table-striped"><thead><tr><th>Team 1</th><th>Team 2</th><th>Predicted</th><th>Actual Result</th><th>Status</th></tr></thead><tbody id="predictions-table"></tbody></table></div></div></div>
+            </div>
+
+            <!-- MATCH PREDICTION -->
+            <div id="prediction" class="section d-none">
+                <h2 class="mb-4"><i class="bi bi-graph-up me-2"></i>Match Prediction</h2>
+                <div class="card prediction-card"><div class="card-body">
+                    <form id="predict-form">
+                        <div class="row"><div class="col-md-6 mb-3"><label class="form-label">Team 1 *</label><select id="team1" class="form-select" required><option value="">Select Team 1</option></select></div>
+                        <div class="col-md-6 mb-3"><label class="form-label">Team 2 *</label><select id="team2" class="form-select" required><option value="">Select Team 2</option></select></div></div>
+                        <div class="mb-3"><label class="form-label">Venue *</label><select id="prediction-venue" class="form-select" required><option value="">Select Venue</option></select></div>
+                        <div class="row"><div class="col-md-6 mb-3"><label class="form-label">Toss Winner *</label><select id="toss-winner" class="form-select" required><option value="">Select Toss Winner</option></select></div>
+                        <div class="col-md-6 mb-3"><label class="form-label">Toss Decision *</label><select id="toss-decision" class="form-select" required><option value="">Select Decision</option><option value="bat">Bat First</option><option value="bowl">Bowl First</option></select></div></div>
+                        <div class="mb-4"><label class="form-label">Match Format *</label><select id="format" class="form-select" required><option value="">Select Format</option><option value="T20">T20</option><option value="ODI">ODI</option><option value="Test">Test</option><option value="IPL">IPL</option></select></div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 prediction-btn"><i class="bi bi-robot me-2"></i>Predict Winner</button>
+                    </form>
+                    <div id="result" class="mt-4 d-none"><div class="alert alert-success result-alert"><h4 class="alert-heading"><i class="bi bi-trophy-fill me-2"></i>Prediction Result</h4><p class="mb-0">Predicted Winner: <strong id="winner"></strong></p><p class="mb-0">Confidence: <strong id="probability"></strong>%</p></div></div>
+                </div></div>
+            </div>
+
+            <!-- TEAM FORM -->
+            <div id="team-form" class="section d-none">
+                <h2 class="mb-4"><i class="bi bi-people-fill me-2"></i>Team Form Analytics</h2>
+                <div class="row"><div class="col-md-4 mb-3"><label>Select Team</label><select id="team-form-select" class="form-select"></select></div></div>
+                <div class="row"><div class="col-md-8"><div class="card"><div class="card-body"><h5 class="card-title">Recent Matches</h5><div class="table-responsive"><table class="table table-dark table-striped"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th>Runs</th><th>Wickets</th><th>Target</th></tr></thead><tbody id="team-form-list"></tbody></table></div></div></div>
+                <div class="card mt-3"><div class="card-body"><h5 class="card-title">Form Trend Chart</h5><canvas id="form-chart"></canvas></div></div></div>
+                <div class="col-md-4"><div class="card"><div class="card-body"><h5 class="card-title">Team Statistics</h5><div class="stat-row"><strong>Win Rate:</strong> <span id="team-win-rate">0%</span></div><div class="stat-row"><strong>Avg Runs Scored:</strong> <span id="team-avg-runs">0</span></div><div class="stat-row"><strong>Avg Runs Conceded:</strong> <span id="team-avg-conceded">0</span></div><div class="stat-row"><strong>Wins:</strong> <span id="team-wins">0</span></div><div class="stat-row"><strong>Losses:</strong> <span id="team-losses">0</span></div></div></div></div></div>
+            </div>
+
+            <!-- PLAYER MOMENTUM -->
+            <div id="player-momentum" class="section d-none">
+                <h2 class="mb-4"><i class="bi bi-person-circle me-2"></i>Player Momentum</h2>
+                <div class="row"><div class="col-md-6"><div class="card"><div class="card-body"><h5 class="card-title"><i class="bi bi-graph-up"></i> Top Batsmen</h5><table class="table table-dark table-striped"><thead><tr><th>Player</th><th>Runs</th><th>Form</th><th>SR</th></tr></thead><tbody id="top-batsmen"></tbody></table></div></div></div>
+                <div class="col-md-6"><div class="card"><div class="card-body"><h5 class="card-title"><i class="bi bi-lightning-charge"></i> Top Bowlers</h5><table class="table table-dark table-striped"><thead><tr><th>Player</th><th>Wickets</th><th>Economy</th><th>Form</th></tr></thead><tbody id="top-bowlers"></tbody></table></div></div></div></div>
+            </div>
+
+            <!-- VENUE INTELLIGENCE -->
+            <div id="venue" class="section d-none">
+                <h2 class="mb-4"><i class="bi bi-geo-alt-fill me-2"></i>Venue Intelligence</h2>
+                <div class="mb-4"><label class="form-label">Select Venue</label><select id="venue-selector" class="form-select"></select></div>
+                <div class="row"><div class="col-md-4"><div class="card stat-card"><div class="card-body text-center"><i class="bi bi-graph-up stat-icon"></i><h5>Average Score</h5><p class="stat-number" id="venue-avg-score">0</p></div></div></div>
+                <div class="col-md-4"><div class="card stat-card"><div class="card-body text-center"><i class="bi bi-shield-check stat-icon"></i><h5>Matches Played</h5><p class="stat-number" id="venue-matches">0</p></div></div></div>
+                <div class="col-md-4"><div class="card stat-card"><div class="card-body text-center"><i class="bi bi-palette stat-icon"></i><h5>Pitch Type</h5><p class="stat-number" id="venue-pitch" style="font-size:1rem;">-</p></div></div></div></div>
+                <div class="row mt-4"><div class="col-md-6"><div class="card"><div class="card-body"><h5 class="card-title">Batting vs Chasing</h5><canvas id="venue-chart"></canvas></div></div></div>
+                <div class="col-md-6"><div class="card"><div class="card-body"><h5 class="card-title">Venue Details</h5><div class="stat-row"><strong>First Innings Avg:</strong> <span id="venue-first">0</span></div><div class="stat-row"><strong>Second Innings Avg:</strong> <span id="venue-second">0</span></div><div class="stat-row"><strong>Highest Score:</strong> <span id="venue-high">0</span></div><div class="stat-row"><strong>Lowest Score:</strong> <span id="venue-low">0</span></div></div></div></div></div>
+            </div>
+
+            <!-- HEAD-TO-HEAD -->
+            <div id="head-to-head" class="section d-none">
+                <h2 class="mb-4"><i class="bi bi-bar-chart-line me-2"></i>Head-to-Head</h2>
+                <div class="row"><div class="col-md-8"><div class="card"><div class="card-body"><h5 class="card-title">Win Distribution <span id="h2h-teams" class="text-muted ms-2">(Select teams from prediction)</span></h5><canvas id="h2h-chart"></canvas></div></div>
+                <div class="card mt-3"><div class="card-body"><h5 class="card-title">Recent Matches</h5><table class="table table-dark table-striped"><thead><tr><th>Date</th><th>Winner</th><th>Margin</th></tr></thead><tbody id="h2h-recent"></tbody></table></div></div></div>
+                <div class="col-md-4"><div class="card"><div class="card-body"><h5 class="card-title">Overall Stats</h5><div class="stat-row"><strong id="h2h-team1">Team 1</strong>: <span id="h2h-team1-wins">0</span> wins</div><div class="stat-row"><strong id="h2h-team2">Team 2</strong>: <span id="h2h-team2-wins">0</span> wins</div><div class="stat-row"><strong>Total Matches:</strong> <span id="h2h-total">0</span></div><div class="stat-row mt-3"><strong>Win Ratio:</strong> <span id="h2h-ratio">0%</span></div></div></div></div></div>
+            </div>
+
+            <!-- BALL BY BALL -->
+            <div id="ball-by-ball" class="section d-none">
+                <div class="d-flex justify-content-between align-items-center mb-4"><h2><i class="bi bi-play-circle me-2"></i>Ball-by-Ball Insights</h2><button id="refresh-bbb" class="btn btn-outline-success"><i class="bi bi-arrow-repeat"></i> Refresh Match Data</button></div>
+                <div class="row"><div class="col-md-8"><div class="card"><div class="card-body"><h5 class="card-title">Run Rate vs Required Rate</h5><canvas id="runrate-chart"></canvas></div></div>
+                <div class="card mt-3"><div class="card-body"><h5 class="card-title">Over-by-Over Breakdown</h5><div class="table-responsive"><table class="table table-dark table-striped"><thead><tr><th>Over</th><th>Runs</th><th>Wickets</th><th>Extras</th><th>Run Rate</th></tr></thead><tbody id="over-table"></tbody></table></div></div></div></div>
+                <div class="col-md-4"><div class="card"><div class="card-body"><h5 class="card-title">Match Summary</h5><div class="stat-row"><strong>Batting Team Runs:</strong> <span id="bbb-total-runs">0</span></div><div class="stat-row"><strong>Total Wickets:</strong> <span id="bbb-total-wickets">0</span></div><div class="stat-row"><strong>Overs Played:</strong> <span id="bbb-overs">0</span></div><div class="stat-row"><strong>Target:</strong> <span id="bbb-target">0</span></div><div class="stat-row"><strong>Current Run Rate:</strong> <span id="bbb-crrr">0</span></div><div class="stat-row"><strong>Required Rate:</strong> <span id="bbb-rrr">0</span></div></div></div></div></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Login Modal -->
+<div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-bottom border-success">
+                <h5 class="modal-title"><i class="bi bi-person-circle"></i> Sign In</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="login-form">
+                    <div class="mb-3">
+                        <label class="form-label">Email address</label>
+                        <input type="email" class="form-control" id="login-email" placeholder="name@example.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" id="login-password" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Sign In</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    // Initialize Bootstrap modals
+    const loginModal = new bootstrap.Modal(document.getElementById("loginModal"));
+    const charts = {
+        accuracy: null,
+        format: null,
+        form: null,
+        venue: null,
+        h2h: null,
+        runrate: null
+    };
+    let sampleBundle = null;
+
+    // NAVIGATION & SECTION SWITCHING
+    document.querySelectorAll("[data-section]").forEach(link => {
+        link.addEventListener("click", (e) => {
+            e.preventDefault();
+            const section = link.getAttribute("data-section");
+            document.querySelectorAll(".section").forEach(s => s.classList.add("d-none"));
+            document.getElementById(section).classList.remove("d-none");
+            document.querySelectorAll(".nav-link").forEach(l => l.classList.remove("active"));
+            link.classList.add("active");
+        });
+    });
+
+    // LOAD TEAMS & VENUES FROM BACKEND
+
+    async function loadDropdowns() {
+        try {
+            console.log("📥 Loading teams and venues...");
+            const teamRes = await fetch("/api/teams");
+            const venueRes = await fetch("/api/venues");
+
+            if (!teamRes.ok) throw new Error(`Teams API failed: ${teamRes.statusText}`);
+            if (!venueRes.ok) throw new Error(`Venues API failed: ${venueRes.statusText}`);
+
+            const teams = (await teamRes.json()).teams || [];
+            const venues = (await venueRes.json()).venues || [];
+
+            console.log(`✅ Loaded ${teams.length} teams and ${venues.length} venues`);
+
+            const team1 = document.getElementById("team1");
+            const team2 = document.getElementById("team2");
+            const toss = document.getElementById("toss-winner");
+            const venue = document.getElementById("prediction-venue");
+            const teamFormSelect = document.getElementById("team-form-select");
+            const venueSelector = document.getElementById("venue-selector");
+
+            // Clear existing options (keep placeholder)
+            [team1, team2, toss, teamFormSelect].forEach(el => {
+                el.innerHTML = '<option value="">Select a team</option>';
+            });
+            venue.innerHTML = '<option value="">Select a venue</option>';
+            venueSelector.innerHTML = '<option value="">Select a venue</option>';
+
+            // Add teams
+            teams.forEach(t => {
+                const opt1 = document.createElement("option");
+                opt1.value = t;
+                opt1.textContent = t;
+                team1.appendChild(opt1);
+
+                const opt2 = document.createElement("option");
+                opt2.value = t;
+                opt2.textContent = t;
+                team2.appendChild(opt2);
+
+                const optToss = document.createElement("option");
+                optToss.value = t;
+                optToss.textContent = t;
+                toss.appendChild(optToss);
+
+                const optForm = document.createElement("option");
+                optForm.value = t;
+                optForm.textContent = t;
+                teamFormSelect.appendChild(optForm);
+            });
+
+            // Add venues
+            venues.forEach(v => {
+                const opt = document.createElement("option");
+                opt.value = v;
+                opt.textContent = v;
+                venue.appendChild(opt);
+
+                const optVenue = document.createElement("option");
+                optVenue.value = v;
+                optVenue.textContent = v;
+                venueSelector.appendChild(optVenue);
+            });
+
+            console.log("✅ Dropdowns populated successfully");
+        } catch (error) {
+            console.error("❌ Error loading dropdowns:", error);
+            alert("⚠️ Failed to load teams/venues. Check console for details.");
+        }
+    }
+
+    // PREDICTION FORM
+
+    document.getElementById("predict-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const data = {
+            team1: document.getElementById("team1").value,
+            team2: document.getElementById("team2").value,
+            venue: document.getElementById("prediction-venue").value,
+            toss_winner: document.getElementById("toss-winner").value,
+            toss_decision: document.getElementById("toss-decision").value,
+            format: document.getElementById("format").value
+        };
+
+        console.log("🔮 Making prediction with:", data);
+
+        // Validate
+        if (!data.team1 || !data.team2 || !data.venue || !data.toss_winner || !data.toss_decision || !data.format) {
+            console.warn("⚠️ Missing required fields");
+            alert("❌ Please fill all fields before predicting");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+
+            const result = await res.json();
+            console.log("📊 Server response:", result);
+
+            if (!res.ok || result.error) {
+                const errorMsg = result.error || "Unknown error";
+                console.error("❌ Prediction error:", errorMsg);
+                alert("❌ Prediction failed:\n\n" + errorMsg);
+                return;
+            }
+
+            document.getElementById("winner").innerText = result.winner || "Unknown";
+            document.getElementById("probability").innerText = Math.round(result.confidence) || "N/A";
+
+            document.getElementById("result").classList.remove("d-none");
+
+            console.log("✅ Prediction successful!");
+            loadDashboard();
+        } catch (error) {
+            console.error("❌ Network error:", error);
+            alert("❌ Network error:\n\n" + error.message);
+        }
+    });
+
+    function destroyChart(name) {
+        if (charts[name]) {
+            charts[name].destroy();
+            charts[name] = null;
+        }
+    }
+
+    function createLineChart(canvasId, chartKey, labels, values, label, color) {
+        destroyChart(chartKey);
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        charts[chartKey] = new Chart(canvas, {
+            type: "line",
+            data: {
+                labels,
+                datasets: [{
+                    label,
+                    data: values,
+                    borderColor: color,
+                    backgroundColor: "rgba(76, 175, 80, 0.15)",
+                    tension: 0.35,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+
+    function createBarChart(canvasId, chartKey, labels, values, colors) {
+        destroyChart(chartKey);
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        charts[chartKey] = new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: colors
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+
+    function createFormChart(labels, values) {
+        destroyChart("form");
+        const canvas = document.getElementById("form-chart");
+        if (!canvas) return;
+
+        charts.form = new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: values.map(value => value === 1 ? "#74c69d" : "#d62828"),
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 1,
+                        ticks: {
+                            stepSize: 1,
+                            callback: (value) => value === 1 ? "Win" : "Loss"
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createRunRateChart(overs) {
+        destroyChart("runrate");
+        const canvas = document.getElementById("runrate-chart");
+        if (!canvas) return;
+
+        charts.runrate = new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: overs.map(over => `Over ${over.over}`),
+                datasets: [
+                    {
+                        label: "Run Rate",
+                        data: overs.map(over => over.run_rate),
+                        borderColor: "#74c69d",
+                        backgroundColor: "rgba(116, 198, 157, 0.15)",
+                        tension: 0.35,
+                        fill: true
+                    },
+                    {
+                        label: "Required Rate",
+                        data: overs.map(over => over.required_rate),
+                        borderColor: "#f4a261",
+                        backgroundColor: "rgba(244, 162, 97, 0.08)",
+                        tension: 0.35,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: "bottom" } },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    function createDoughnutChart(canvasId, chartKey, labels, values) {
+        destroyChart(chartKey);
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        charts[chartKey] = new Chart(canvas, {
+            type: "doughnut",
+            data: {
+                labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: ["#38b000", "#70e000", "#008000", "#90e0ef", "#52b788"]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } }
+            }
+        });
+    }
+
+    function populateRecentMatches(matches) {
+        const tbody = document.getElementById("predictions-table");
+        tbody.innerHTML = "";
+
+        if (!matches.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">No dataset matches available</td></tr>`;
+            return;
+        }
+
+        matches.forEach(match => {
+            const row = document.createElement("tr");
+            const statusClass = match.status === "Correct" ? "text-success" : "text-warning";
+            row.innerHTML = `
+                <td>${match.team1}</td>
+                <td>${match.team2}</td>
+                <td>${match.predicted_winner} (${Math.round(match.confidence)}%)</td>
+                <td>${match.actual_winner}</td>
+                <td class="${statusClass} fw-semibold">${match.status}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function populateInsightSelectors() {
+        if (!sampleBundle) return;
+
+        const teamFormSelect = document.getElementById("team-form-select");
+        const venueSelector = document.getElementById("venue-selector");
+        const sampleTeams = Object.keys(sampleBundle.team_form || {});
+        const sampleVenues = Object.keys(sampleBundle.venues || {});
+
+        teamFormSelect.innerHTML = '<option value="">Select a team</option>';
+        sampleTeams.forEach(team => {
+            const option = document.createElement("option");
+            option.value = team;
+            option.textContent = team;
+            teamFormSelect.appendChild(option);
+        });
+
+        venueSelector.innerHTML = '<option value="">Select a venue</option>';
+        sampleVenues.forEach(venue => {
+            const option = document.createElement("option");
+            option.value = venue;
+            option.textContent = venue;
+            venueSelector.appendChild(option);
+        });
+    }
+
+    function loadDashboard() {
+        if (!sampleBundle) return;
+
+        const data = sampleBundle.dashboard;
+        document.getElementById("total-matches").innerText = data.total_matches || "0";
+        document.getElementById("accuracy").innerText = `${(data.accuracy || 0).toFixed(2)}%`;
+        document.getElementById("teams-count").innerText = data.teams_count || "0";
+        document.getElementById("players-count").innerText = data.players_count || "0";
+
+        const accuracyLabels = sampleBundle.matches.map((_, index) => `M${index + 1}`);
+        createLineChart("accuracy-chart", "accuracy", accuracyLabels, data.accuracy_trend || [], "Accuracy", "#52b788");
+
+        const formatLabels = Object.keys(data.format_distribution || {});
+        const formatValues = Object.values(data.format_distribution || {});
+        createDoughnutChart("format-chart", "format", formatLabels, formatValues);
+
+        populateRecentMatches(sampleBundle.matches || []);
+    }
+
+    function loadTeamForm(team) {
+        if (!sampleBundle || !sampleBundle.team_form) return;
+
+        const teams = Object.keys(sampleBundle.team_form);
+        const selectedTeam = teams.includes(team) ? team : teams[0];
+        const data = sampleBundle.team_form[selectedTeam];
+        if (!data) return;
+
+        const tbody = document.getElementById("team-form-list");
+        tbody.innerHTML = "";
+        data.recent.forEach(match => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${match.date}</td>
+                <td>${match.opponent}</td>
+                <td>${match.result}</td>
+                <td>${match.runs}</td>
+                <td>${match.wickets}</td>
+                <td>${match.target}</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        document.getElementById("team-win-rate").innerText = `${data.win_rate}%`;
+        document.getElementById("team-avg-runs").innerText = data.avg_runs;
+        document.getElementById("team-avg-conceded").innerText = data.avg_conceded;
+        document.getElementById("team-wins").innerText = data.wins;
+        document.getElementById("team-losses").innerText = data.losses;
+
+        createFormChart(
+            data.recent.map((_, index) => `Game ${index + 1}`),
+            data.trend
+        );
+    }
+
+    function loadPlayers() {
+        if (!sampleBundle || !sampleBundle.players) return;
+
+        const batsmenBody = document.getElementById("top-batsmen");
+        const bowlersBody = document.getElementById("top-bowlers");
+        batsmenBody.innerHTML = "";
+        bowlersBody.innerHTML = "";
+
+        sampleBundle.players.batsmen.forEach(player => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${player.player}</td>
+                <td>${player.runs}</td>
+                <td>${player.form}</td>
+                <td>${player.strike_rate}</td>
+            `;
+            batsmenBody.appendChild(row);
+        });
+
+        sampleBundle.players.bowlers.forEach(player => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${player.player}</td>
+                <td>${player.wickets}</td>
+                <td>${player.economy}</td>
+                <td>${player.form}</td>
+            `;
+            bowlersBody.appendChild(row);
+        });
+    }
+
+    function loadVenue(venueName) {
+        if (!sampleBundle || !sampleBundle.venues) return;
+
+        const venueNames = Object.keys(sampleBundle.venues);
+        const selectedVenue = venueNames.includes(venueName) ? venueName : venueNames[0];
+        const data = sampleBundle.venues[selectedVenue];
+        if (!data) return;
+
+        document.getElementById("venue-avg-score").innerText = data.average_score;
+        document.getElementById("venue-matches").innerText = data.matches_played;
+        document.getElementById("venue-pitch").innerText = data.pitch_type;
+        document.getElementById("venue-first").innerText = data.first_innings_avg;
+        document.getElementById("venue-second").innerText = data.second_innings_avg;
+        document.getElementById("venue-high").innerText = data.highest_score;
+        document.getElementById("venue-low").innerText = data.lowest_score;
+
+        createBarChart(
+            "venue-chart",
+            "venue",
+            ["Bat First", "Chasing"],
+            [data.bat_first, data.chasing],
+            ["#95d5b2", "#40916c"]
+        );
+    }
+
+    function loadHeadToHead() {
+        if (!sampleBundle || !sampleBundle.head_to_head) return;
+
+        const data = sampleBundle.head_to_head;
+        document.getElementById("h2h-teams").innerText = `${data.team1} vs ${data.team2}`;
+        document.getElementById("h2h-team1").innerText = data.team1;
+        document.getElementById("h2h-team2").innerText = data.team2;
+        document.getElementById("h2h-team1-wins").innerText = data.team1_wins;
+        document.getElementById("h2h-team2-wins").innerText = data.team2_wins;
+        document.getElementById("h2h-total").innerText = data.total_matches;
+        document.getElementById("h2h-ratio").innerText = `${data.ratio}%`;
+
+        const tbody = document.getElementById("h2h-recent");
+        tbody.innerHTML = "";
+        data.recent.forEach(match => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${match.date}</td>
+                <td>${match.winner}</td>
+                <td>${match.margin}</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        createBarChart(
+            "h2h-chart",
+            "h2h",
+            [data.team1, data.team2],
+            [data.team1_wins, data.team2_wins],
+            ["#2d6a4f", "#52b788"]
+        );
+    }
+
+    function loadBallByBall() {
+        if (!sampleBundle || !sampleBundle.ball_by_ball) return;
+
+        const data = sampleBundle.ball_by_ball;
+        const summary = data.summary;
+
+        document.getElementById("bbb-total-runs").innerText = summary.batting_team_runs;
+        document.getElementById("bbb-total-wickets").innerText = summary.total_wickets;
+        document.getElementById("bbb-overs").innerText = summary.overs_played;
+        document.getElementById("bbb-target").innerText = summary.target;
+        document.getElementById("bbb-crrr").innerText = summary.current_run_rate;
+        document.getElementById("bbb-rrr").innerText = summary.required_rate;
+
+        const tbody = document.getElementById("over-table");
+        tbody.innerHTML = "";
+        data.overs.forEach(over => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${over.over}</td>
+                <td>${over.runs}</td>
+                <td>${over.wickets}</td>
+                <td>${over.extras}</td>
+                <td>${over.run_rate}</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        createRunRateChart(data.overs);
+    }
+
+    async function loadSampleBundle() {
+        try {
+            console.log("📦 Loading random sample dataset bundle...");
+            const res = await fetch("/api/sample_bundle");
+            if (!res.ok) throw new Error("Failed to load sample bundle");
+
+            sampleBundle = await res.json();
+            populateInsightSelectors();
+
+            loadDashboard();
+            loadPlayers();
+            loadHeadToHead();
+
+            const firstTeam = Object.keys(sampleBundle.team_form || {})[0];
+            const firstVenue = Object.keys(sampleBundle.venues || {})[0];
+
+            if (firstTeam) {
+                document.getElementById("team-form-select").value = firstTeam;
+                loadTeamForm(firstTeam);
+            }
+
+            if (firstVenue) {
+                document.getElementById("venue-selector").value = firstVenue;
+                loadVenue(firstVenue);
+            }
+
+            loadBallByBall();
+        } catch (error) {
+            console.error("❌ Error loading sample bundle:", error);
+        }
+    }
+
+    // THEME TOGGLE
+    
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        document.body.classList.toggle("light-mode");
+        localStorage.setItem("theme", document.body.classList.contains("light-mode") ? "light" : "dark");
+    });
+
+    // Load saved theme
+    if (localStorage.getItem("theme") === "light") {
+        document.body.classList.add("light-mode");
+    }
+
+
+    // LOGIN MODAL
+
+    document.getElementById("login-btn").addEventListener("click", () => loginModal.show());
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = document.getElementById("login-email").value;
+        const password = document.getElementById("login-password").value;
+        console.log("📧 Login attempt:", email);
+        alert("✅ Login feature coming soon!");
+        loginModal.hide();
+    });
+
+    document.getElementById("team-form-select").addEventListener("change", (e) => {
+        loadTeamForm(e.target.value);
+    });
+
+    document.getElementById("venue-selector").addEventListener("change", (e) => {
+        loadVenue(e.target.value);
+    });
+
+    document.getElementById("refresh-bbb").addEventListener("click", () => {
+        loadSampleBundle();
+    });
+
+    // MOBILE MENU
+    document.getElementById("mobileMenuToggle").addEventListener("click", () => {
+        const sidebar = document.getElementById("sidebar");
+        sidebar.classList.toggle("show");
+    });
+
+    // INIT
+    
+    console.log("🚀 Cricket Vision Pro initializing...");
+    await loadDropdowns();
+    await loadSampleBundle();
+});
+</script>
+</body>
+</html>

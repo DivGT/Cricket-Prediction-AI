@@ -1,0 +1,33 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local runtime and database files
+instance/
+backend/instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Model and training artifacts
+backend/*.pkl
+backend/model*.pkl
+backend/cricket_model.pkl
+backend/format_encoder.pkl
+backend/team_encoder.pkl
+backend/venue_encoder.pkl
+backend/model_accuracy_cache.pkl
+backend/model_test_accuracy.pkl
+backend/model.pkl
+
+# Data files that may be private or large
+backend/data/*.csv
+backend/data/*
+
+# Jupyter / editor noise
+.ipynb_checkpoints/
+.vscode/
