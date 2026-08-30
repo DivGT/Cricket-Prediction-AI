@@ -56,7 +56,7 @@ Cricket-prediction-AI-main/
 ## Setup Instructions
 
 ### Prerequisites
-- Python 3.11+ (already installed on your machine)
+- Python 3.11+ (already installed on machine)
 - Windows, macOS, or Linux
 - ~1.5 GB disk space for virtual environment and data
 
