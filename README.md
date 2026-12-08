@@ -36,7 +36,7 @@ A full-stack cricket match prediction web app built with Flask, SQLite, and scik
 Developed collaboratively during Semester 4:
 * **Divyanshu Gupta** – Core Developer (Architecture, Logic, & Modules)
 * **Joel Koshy** – Co-Developer ([Joel's GitHub Profile](https://github.com/Joel1234-cpu))
-* **Gaurav Pal** – Frontend Developer ([Gaurav's GitHub Profile](https://github.com/Gpal4246-cpu))
+* **Gaurav Pal** – Frontend Developer ([Gaurav's GitHub Profile](https://github.com/Gpal4246))
 * **Gopal Nai** – Data Anylist
 
 ## Important note for GitHub
